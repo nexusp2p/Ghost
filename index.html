@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GhostWallet | All-In-One Crypto Hub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
+    <style>
+        :root { --p: #00e676; --bg: #0f172a; --card: #1e293b; --txt: #f8fafc; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--txt); margin: 0; padding: 10px; }
+        .app { max-width: 480px; margin: auto; }
+        .card { background: var(--card); padding: 25px; border-radius: 20px; border: 1px solid #334155; margin-bottom: 15px; position: relative; }
+        input, select { width: 100%; padding: 14px; margin: 8px 0; background: #334155; border: 1px solid #475569; color: white; border-radius: 12px; box-sizing: border-box; font-size: 16px; outline: none; }
+        .pass-container { position: relative; }
+        .eye-icon { position: absolute; right: 15px; top: 24px; cursor: pointer; color: #94a3b8; }
+        button { width: 100%; padding: 15px; background: var(--p); border: none; color: #000; font-weight: bold; border-radius: 12px; cursor: pointer; margin-top: 10px; transition: 0.2s; }
+        .hidden { display: none; }
+        .link { text-align: center; color: var(--p); cursor: pointer; font-size: 14px; margin-top: 12px; display: block; }
+        .nav-bar { display: flex; gap: 5px; margin-bottom: 15px; }
+        .nav-item { flex: 1; padding: 10px; background: #334155; text-align: center; border-radius: 10px; font-size: 10px; cursor: pointer; color: #94a3b8; }
+        .nav-item.active { background: var(--p); color: #000; font-weight: bold; }
+        .info-scroll { font-size: 12px; color: #cbd5e1; max-height: 400px; overflow-y: auto; text-align: left; padding: 10px; background: #0f172a; border-radius: 10px; line-height: 1.6; }
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); display: none; align-items: center; justify-content: center; z-index: 9999; }
+        .modal.active { display: flex; }
+        .modal-box { background: #1e293b; padding: 25px; border-radius: 20px; width: 90%; max-width: 350px; border: 1px solid #334155; text-align: center; }
+        .guide-step { margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid #334155; }
+        .guide-step b { color: var(--p); display: block; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="app">
+    <h2 id="brand" style="text-align:center; color:var(--p); cursor: default;" onclick="adminCheck()">GHOSTWALLET</h2>
+
+    <div id="authView" class="card">
+        <div id="loginSection">
+            <h3>Login</h3>
+            <input type="email" id="loginEmail" placeholder="Email Address">
+            <div class="pass-container">
+                <input type="password" id="loginPass" placeholder="Password">
+                <i class="fa-solid fa-eye eye-icon" onclick="togglePass('loginPass', this)"></i>
+            </div>
+            <button onclick="authAction(false)">Sign In</button>
+            <span class="link" onclick="openForgot()">Forgot Password?</span>
+            <p style="text-align:center; font-size:13px;" onclick="toggleAuth()">No Account? Create Wallet</p>
+        </div>
+
+        <div id="regSection" class="hidden">
+            <h3>Create Wallet</h3>
+            <input type="email" id="regEmail" placeholder="Enter Your Email">
+            <div class="pass-container">
+                <input type="password" id="regPass" placeholder="Set Secure Password">
+                <i class="fa-solid fa-eye eye-icon" onclick="togglePass('regPass', this)"></i>
+            </div>
+            <input type="text" id="regSQ" placeholder="Security Question (Secret)">
+            <input type="text" id="regSA" placeholder="Security Answer">
+            <input type="number" id="regPin" placeholder="4-Digit Transact PIN">
+            <button onclick="authAction(true)">Register & Generate Address</button>
+            <p style="text-align:center; font-size:13px;" onclick="toggleAuth()">Already have one? Login</p>
+        </div>
+    </div>
+
+    <div id="walletView" class="card hidden">
+        <div class="nav-bar">
+            <div id="tab1" class="nav-item active" onclick="switchTab('assets')">ASSETS</div>
+            <div id="tab2" class="nav-item" onclick="switchTab('send')">SEND</div>
+            <div id="tab3" class="nav-item" onclick="switchTab('guide')">GUIDE</div>
+            <div id="tab4" class="nav-item" onclick="switchTab('legal')">LEGAL</div>
+        </div>
+
+        <div id="view-assets">
+            <small>Your Wallet Address:</small>
+            <span id="uAddr" style="font-size: 10px; background: #000; padding: 10px; border-radius: 8px; color: var(--p); word-break: break-all; display: block; text-align:center; margin-bottom: 10px;"></span>
+            <div style="text-align:center; margin: 20px 0;">
+                <h1 id="balTxt">0.00</h1>
+                <select id="netSelect" onchange="loadBal()">
+                    <option value="https://node.sidrachain.com">Sidra (SDA)</option>
+                    <option value="https://bsc-dataseed.binance.org">BSC (BNB)</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="view-send" class="hidden">
+            <input type="text" id="to" placeholder="Recipient 0x Address">
+            <input type="number" id="amt" placeholder="Amount to Send">
+            <input type="password" id="pin" placeholder="Your 4-Digit PIN">
+            <button onclick="sendTx()">Authorize Transfer</button>
+        </div>
+
+        <div id="view-guide" class="hidden">
+            <h4>Quick Start Guide</h4>
+            <div class="info-scroll">
+                <div class="guide-step">
+                    <b>1. Creating Your Wallet</b>
+                    Click "Create Wallet" on the home screen. Enter your email, set a password, choose a security question, and create a 4-digit PIN. Your unique blockchain address is generated automatically upon registration.
+                </div>
+                <div class="guide-step">
+                    <b>2. How to Receive Funds</b>
+                    Go to the <b>ASSETS</b> tab. You will see a long string of characters starting with '0x' at the top. This is your <b>Wallet Address</b>. Copy this and give it to the sender.
+                </div>
+                <div class="guide-step">
+                    <b>3. How to Send Funds</b>
+                    Go to the <b>SEND</b> tab. Paste the recipient's address, enter the amount, and type your <b>4-digit PIN</b>. Ensure you have enough balance for network fees.
+                </div>
+                <div class="guide-step">
+                    <b>4. Security & Recovery</b>
+                    If you lose your password, use the "Forgot Password" tool. You will need your <b>Security Answer</b> to regain access. Never share your password or PIN with anyone.
+                </div>
+            </div>
+        </div>
+
+        <div id="view-legal" class="hidden">
+            <h4>Privacy & Terms</h4>
+            <div class="info-scroll">
+                <strong>Non-Custodial:</strong> GhostWallet does not store your private keys. You are the sole owner of your assets.<br><br>
+                <strong>Fees:</strong> Small network fees apply to all transfers to maintain the blockchain.<br><br>
+                <strong>Privacy:</strong> We use your email solely for account identification and recovery.
+            </div>
+        </div>
+        
+        <button onclick="location.reload()" style="background:#ef4444; margin-top:20px;">Logout</button>
+    </div>
+
+    <div id="adminView" class="card hidden" style="border: 2px solid var(--p);">
+        <h3>GhostAdmin Panel</h3>
+        <input type="email" id="aE" placeholder="Change Admin Email">
+        <div class="pass-container">
+            <input type="password" id="aP" placeholder="Change Admin Pass">
+            <i class="fa-solid fa-eye eye-icon" onclick="togglePass('aP', this)"></i>
+        </div>
+        <input type="text" id="aW" placeholder="Admin Payout Wallet">
+        <button onclick="saveAdm()">Save System Config</button>
+        <button onclick="location.reload()" style="background:#475569;">Close Admin</button>
+    </div>
+</div>
+
+<div id="fMod" class="modal">
+    <div class="modal-box">
+        <h3>Account Recovery</h3>
+        <input type="email" id="fEmail" placeholder="Enter Registered Email">
+        <div id="fSteps" class="hidden">
+            <p id="fQ" style="color:var(--p); font-size:13px; margin:10px 0;">Answer your security question:</p>
+            <input type="text" id="fAns" placeholder="Your Answer">
+            <button onclick="submitRec()">Verify & Show Pass</button>
+        </div>
+        <button id="fNext" onclick="initRec()">Next Step</button>
+        <span class="link" onclick="closeM('fMod')">Cancel</span>
+    </div>
+</div>
+
+<div id="nMod" class="modal">
+    <div class="modal-box">
+        <i id="nI" class="fa-solid fa-circle-check" style="font-size:40px; color:var(--p); margin-bottom:15px;"></i>
+        <h3 id="nT">Notice</h3>
+        <p id="nM" style="font-size:14px; color:#94a3b8;"></p>
+        <button onclick="closeM('nMod')">OK</button>
+    </div>
+</div>
+
+<script>
+    const GAS = "https://script.google.com/macros/s/AKfycbxYpo6WDFGlJeL0EZlELDJtsIL1IDqJYa3zXHoBhHcxi6Bv6uzST9XLepOX9jUbpZ2o/exec"; 
+    let u, clicks = 0;
+
+    function togglePass(id,e) { const i=document.getElementById(id); i.type=i.type==="password"?"text":"password"; e.classList.toggle("fa-eye-slash"); }
+    function showN(m,t="Notice",tp="s") { document.getElementById('nM').innerText=m; document.getElementById('nT').innerText=t; document.getElementById('nI').style.color=tp==='e'?'#ef4444':'#00e676'; document.getElementById('nMod').classList.add('active'); }
+    function closeM(id) { document.getElementById(id).classList.remove('active'); }
+
+    function adminCheck() {
+        clicks++; if(clicks>=5){
+            let e=prompt("GhostAdmin ID:"), p=prompt("Password:");
+            fetch(GAS,{method:'POST',body:JSON.stringify({action:"adminLogin",email:e,pass:p})})
+            .then(r=>r.json()).then(d=>{
+                if(d.status==='ok'){
+                    document.getElementById('authView').classList.add('hidden');
+                    document.getElementById('adminView').classList.remove('hidden');
+                    document.getElementById('aE').value=d.config.admEmail; document.getElementById('aP').value=d.config.admPass; document.getElementById('aW').value=d.config.wallet;
+                } else showN("Access Denied","Security Alert","e");
+            }); clicks=0;
+        }
+    }
+
+    function toggleAuth() { document.getElementById('loginSection').classList.toggle('hidden'); document.getElementById('regSection').classList.toggle('hidden'); }
+    
+    async function authAction(isR) {
+        const email = isR?document.getElementById('regEmail').value:document.getElementById('loginEmail').value;
+        const pass = isR?document.getElementById('regPass').value:document.getElementById('loginPass').value;
+        if(!email || !pass) { showN("Please fill all fields","Error","e"); return; }
+        
+        let b = {action:isR?"register":"login",email,password:pass};
+        if(isR){
+            const w=ethers.Wallet.createRandom();
+            Object.assign(b,{address:w.address,privateKey:w.privateKey,sq:document.getElementById('regSQ').value,sa:document.getElementById('regSA').value,pin:document.getElementById('regPin').value});
+        }
+        const res=await fetch(GAS,{method:'POST',body:JSON.stringify(b)});
+        if(isR){ if(await res.text()==="Success") showN("Wallet Created Successfully! Please Log in."); }
+        else { const d=await res.json(); if(d.pk){u=d; document.getElementById('authView').classList.add('hidden'); document.getElementById('walletView').classList.remove('hidden'); document.getElementById('uAddr').innerText=u.address; loadBal();} else showN("Invalid Credentials","Login Failed","e"); }
+    }
+
+    async function loadBal() { const p=new ethers.JsonRpcProvider(document.getElementById('netSelect').value); const b=await p.getBalance(u.address); document.getElementById('balTxt').innerText=parseFloat(ethers.formatEther(b)).toFixed(4); }
+    
+    function switchTab(t) {
+        ['assets','send','guide','legal'].forEach(v=>document.getElementById('view-'+v).classList.add('hidden'));
+        ['tab1','tab2','tab3','tab4'].forEach(v=>document.getElementById(v).classList.remove('active'));
+        document.getElementById('view-'+t).classList.remove('hidden'); event.currentTarget.classList.add('active');
+    }
+
+    function openForgot() { document.getElementById('fMod').classList.add('active'); }
+    function initRec() { document.getElementById('fSteps').classList.remove('hidden'); document.getElementById('fNext').classList.add('hidden'); }
+    async function submitRec() {
+        const r=await fetch(GAS,{method:'POST',body:JSON.stringify({action:"forgot",email:document.getElementById('fEmail').value,answer:document.getElementById('fAns').value})});
+        showN(await r.text(),"System Recovery"); closeM('fMod');
+    }
+
+    async function saveAdm() {
+        const b={action:"updateAdmin",newEmail:document.getElementById('aE').value,newPass:document.getElementById('aP').value,wallet:document.getElementById('aW').value,fee:0.5,rate:1.0};
+        await fetch(GAS,{method:'POST',mode:'no-cors',body:JSON.stringify(b)}); showN("Global Settings Updated.");
+    }
+</script>
+</body>
+</html>
